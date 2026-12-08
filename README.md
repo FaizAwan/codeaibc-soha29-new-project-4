@@ -1,2 +1,5 @@
-# codeaibc-soha29-new-project-4
-Kokyu_Combat by Soha Zehra
+# Kokyu_Combat
+
+Built by **Soha Zehra** with CodeAIBC Studio.
+
+Live website: https://codeaibc.commandercity.org/soha29/new-project-4/

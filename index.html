@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breath of the Blade - Arena Prototype</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Menu screen -->
+    <section id="menu" class="screen active">
+      <h1 class="title">BREATH OF THE BLADE</h1>
+      <p class="subtitle">A 2D arena prototype inspired by Demon Slayer</p>
+      <div class="menu-buttons">
+        <button data-mode="versus">Local 1v1 Versus</button>
+        <button data-mode="ai">Player vs AI</button>
+        <button data-mode="training">Training Mode</button>
+      </div>
+      <div class="ai-select">
+        <label>AI Behaviour:
+          <select id="ai-style">
+            <option value="aggressive">Aggressive</option>
+            <option value="defensive">Defensive</option>
+            <option value="counter">Counter-attacking</option>
+          </select>
+        </label>
+        <label>AI Archetype:
+          <select id="ai-archetype">
+            <option value="slayer">Demon Slayer (Breathing)</option>
+            <option value="demon">Demon (Blood Arts)</option>
+          </select>
+        </label>
+      </div>
+      <div class="help">
+        <p><b>P1:</b> A/D move, W jump, S crouch/guard, J light, K heavy, L dash, Space Breathe (hold to charge), Q Breathing Form, E Blood/Ultimate, Shift Block</p>
+        <p><b>P2:</b> Arrows move, Up jump, Down guard, Numpad 1 light, 2 heavy, 3 dash, 0 breathe charge, 4 form, 5 ultimate, Right Shift block</p>
+        <p>Block just before a hit lands to PERFECT PARRY and stagger the attacker.</p>
+      </div>
+    </section>
+
+    <!-- Game screen -->
+    <section id="game" class="screen">
+      <canvas id="arena" width="960" height="540"></canvas>
+      <div class="controls-bar">
+        <button id="btn-pause">Pause (Esc)</button>
+        <button id="btn-menu">Menu</button>
+        <span id="mode-label"></span>
+      </div>
+    </section>
+
+    <!-- Pause overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="panel">
+        <h2>Paused</h2>
+        <button id="btn-resume">Resume</button>
+        <button id="btn-quit">Quit to Menu</button>
+      </div>
+    </div>
+
+    <!-- Result overlay -->
+    <div id="result-overlay" class="overlay hidden">
+      <div class="panel">
+        <h2 id="result-text">KO</h2>
+        <button id="btn-rematch">Rematch</button>
+        <button id="btn-quit-result">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/input.js"></script>
+  <script src="js/hitbox.js"></script>
+  <script src="js/breathing.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

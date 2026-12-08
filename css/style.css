@@ -1,0 +1,117 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  background: radial-gradient(circle at top, #1b2a1f 0%, #07090b 70%);
+  color: #eef3ef;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  max-width: 980px;
+  padding: 16px;
+  text-align: center;
+}
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+.title {
+  font-size: 2.2rem;
+  letter-spacing: 4px;
+  color: #6fd39a;
+  text-shadow: 0 0 12px rgba(111, 211, 154, 0.6);
+  margin-top: 20px;
+}
+.subtitle { color: #9bb3a4; margin: 8px 0 24px; }
+
+.menu-buttons { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+
+button {
+  background: #1f3a2a;
+  color: #eef3ef;
+  border: 1px solid #3e7a58;
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  min-width: 240px;
+  transition: background 0.15s, transform 0.1s;
+}
+button:hover { background: #2b5a3e; transform: translateY(-1px); }
+button:focus-visible { outline: 2px solid #6fd39a; outline-offset: 2px; }
+
+select {
+  background: #13201a;
+  color: #eef3ef;
+  border: 1px solid #3e7a58;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.ai-select {
+  margin: 22px 0;
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.ai-select label { font-size: 0.95rem; }
+
+.help {
+  margin-top: 18px;
+  font-size: 0.85rem;
+  color: #a8bfb1;
+  line-height: 1.6;
+}
+
+#arena {
+  width: 100%;
+  height: auto;
+  max-width: 960px;
+  background: #0b0f0d;
+  border: 2px solid #2b5a3e;
+  border-radius: 10px;
+  display: block;
+  margin: 0 auto;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+}
+
+.controls-bar {
+  margin-top: 10px;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.controls-bar button { min-width: 160px; padding: 8px 14px; }
+#mode-label { color: #9bb3a4; font-size: 0.9rem; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+.overlay.hidden { display: none; }
+.panel {
+  background: #101a14;
+  border: 1px solid #3e7a58;
+  border-radius: 12px;
+  padding: 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+.panel h2 { color: #6fd39a; }
