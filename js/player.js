@@ -3,6 +3,8 @@
  * Player Controller. Handles movement, jumping, dashing (with invincibility
  * frames), light/heavy/aerial combos, directional blocking with Perfect Parry
  * windows, stagger/hitstun, Breathing forms and Demon Blood Arts.
+ * Each Player now takes a character id so its look and stats come from
+ * characters.js.
  */
 const GROUND_Y = 430;      // floor line in canvas coordinates
 const ARENA_W = 960;
@@ -14,17 +16,20 @@ class Player {
    *   id: 1 | 2
    *   x: starting x
    *   keys: key map for this player
-   *   color: body color
-   *   archetype: "slayer" | "demon"
+   *   character: character id from CHARACTERS
    *   controlled: "human" | "ai"
-   *   aiStyle: for AI players
+   *   ai: AIController for AI players
    */
   constructor(cfg) {
+    const ch = getCharacter(cfg.character);
     this.id = cfg.id;
-    this.name = cfg.name || `P${cfg.id}`;
+    this.character = ch;
+    this.name = ch.name;
     this.keys = cfg.keys || null;
-    this.color = cfg.color;
-    this.archetype = cfg.archetype || "slayer";
+    this.palette = ch.palette;
+    this.archetype = ch.archetype;
+    this.speedMul = ch.speed;
+    this.powerMul = ch.power;
     this.controlled = cfg.controlled || "human";
     this.ai = cfg.controlled === "ai" ? cfg.ai : null;
 
@@ -41,7 +46,7 @@ class Player {
     this.wallSliding = false;
 
     // Stats
-    this.maxHp = 200;
+    this.maxHp = ch.maxHp;
     this.hp = this.maxHp;
     this.maxStamina = 100;
     this.stamina = this.maxStamina;
@@ -71,6 +76,7 @@ class Player {
     this.activeForm = null;
     this.crouching = false;
     this.flash = 0;                     // damage flash
+    this.swingTrail = [];               // recent sword positions for trail rendering
 
     // Demon-specific
     this.regenTimer = 0;
@@ -170,7 +176,7 @@ class Player {
       this.crouching = !!input.down && this.onGround;
       this.blockHeld = !!input.block && this.onGround;
       if (this.blockHeld) this.vx *= 0.6; else this.vx = 0;
-      const speed = this.crouching ? 0 : 4.2;
+      const speed = this.crouching ? 0 : 4.2 * this.speedMul;
       if (!this.blockHeld) {
         if (input.left) this.vx = -speed;
         else if (input.right) this.vx = speed;
@@ -218,6 +224,10 @@ class Player {
     }
     this.x = Math.max(0, Math.min(ARENA_W - this.w, this.x));
 
+    // Sword trail history (used by draw)
+    this.swingTrail.push({ x: this.x + this.w / 2 + this.facing * 40, y: this.y + 30 });
+    if (this.swingTrail.length > 8) this.swingTrail.shift();
+
     // Attack-only light combo progression
     if (this.attackTimer === 0 && this.attackType === "light") this.attackType = null;
 
@@ -232,12 +242,12 @@ class Player {
     this.dashCooldown = 40;
     this.drainStamina(12);
     HitboxManager.addEffect({ type: "wave", x: this.x + this.w / 2, y: this.y + this.h / 2,
-                              radius: 40, color: "#cfe9ff", life: 12 });
+                              radius: 40, color: this.palette.trail, life: 12 });
   }
 
   /** 4-hit light combo string. Each hit is a slightly different slash. */
   startLight() {
-    const stepDamage = [6, 7, 8, 12];
+    const stepDamage = [6, 7, 8, 12].map(d => Math.round(d * this.powerMul));
     const idx = this.comboIndex;
     this.comboIndex = (idx + 1) % 4;
     this.comboTimer = 40;
@@ -252,7 +262,7 @@ class Player {
       stagger: isFinisher,
       duration: 8,
       reach: isFinisher ? 70 : 56,
-      color: this.color
+      color: this.palette.trail
     });
   }
 
@@ -262,8 +272,8 @@ class Player {
     this.attackCooldown = 40;
     this.attackType = "heavy";
     this.spawnSlash({
-      damage: 18, hitstun: 30, knockX: 5, knockY: -6, launch: true,
-      duration: 12, reach: 74, color: "#ffd166"
+      damage: Math.round(18 * this.powerMul), hitstun: 30, knockX: 5, knockY: -6, launch: true,
+      duration: 12, reach: 74, color: this.palette.accent
     });
   }
 
@@ -273,8 +283,8 @@ class Player {
     this.attackCooldown = 18;
     this.attackType = "air";
     this.spawnSlash({
-      damage: 10, hitstun: 22, knockX: 2, knockY: 4,
-      duration: 14, reach: 60, color: "#9bd3ff", down: true
+      damage: Math.round(10 * this.powerMul), hitstun: 22, knockX: 2, knockY: 4,
+      duration: 14, reach: 60, color: this.palette.trail, down: true
     });
   }
 
@@ -310,8 +320,8 @@ class Player {
       this.vy = -3;
       for (let i = 0; i < f.hits; i++) {
         setTimeout(() => this.spawnSlash({
-          damage: f.damage, hitstun: 14, knockX: 2, knockY: 3,
-          duration: 10, reach: 80, color: f.color
+          damage: Math.round(f.damage * this.powerMul), hitstun: 14, knockX: 2, knockY: 3,
+          duration: 10, reach: 80, color: this.palette.trail
         }), i * 260);
       }
     } else {
@@ -323,8 +333,8 @@ class Player {
       this.dashTimer = 10;
       this.invulnFrames = 10;
       this.spawnSlash({
-        damage: f.damage, hitstun: 22, knockX: 7,
-        duration: 12, reach: 100, color: f.color
+        damage: Math.round(f.damage * this.powerMul), hitstun: 22, knockX: 7,
+        duration: 12, reach: 100, color: this.palette.trail
       });
     }
   }
@@ -338,11 +348,11 @@ class Player {
       this.attackTimer = 30;
       HitboxManager.spawn(this, {
         x: this.x - 80, y: this.y - 40, w: this.w + 160, h: this.h + 60,
-        damage: 28, hitstun: 26, knockX: 6, knockY: -4, launch: true,
-        duration: 16, color: "#ff4d6d", lifeSteal: 10
+        damage: Math.round(28 * this.powerMul), hitstun: 26, knockX: 6, knockY: -4, launch: true,
+        duration: 16, color: this.palette.accent, lifeSteal: 10
       });
       HitboxManager.addEffect({ type: "wave", x: this.x + this.w / 2, y: this.y + this.h / 2,
-                                radius: 120, color: "#ff4d6d", life: 24 });
+                                radius: 120, color: this.palette.accent, life: 24 });
       return;
     }
     const f = BreathingMeter.FORMS.waterTenth;
@@ -357,11 +367,11 @@ class Player {
         if (this.dead) return;
         HitboxManager.spawn(this, {
           x: this.x + this.w / 2 + this.facing * 20 - 120, y: this.y - 60,
-          w: 240, h: 150, damage: f.damage / 5 * 2, hitstun: 20,
-          knockX: 4, knockY: -2, launch: i === 4, duration: 10, color: f.color
+          w: 240, h: 150, damage: Math.round(f.damage / 5 * 2 * this.powerMul), hitstun: 20,
+          knockX: 4, knockY: -2, launch: i === 4, duration: 10, color: this.palette.accent
         });
         HitboxManager.addEffect({ type: "wave", x: this.x + this.w / 2, y: this.y + this.h / 2,
-                                  radius: 60 + i * 40, color: f.color, life: 16 });
+                                  radius: 60 + i * 40, color: this.palette.accent, life: 16 });
       }, i * 130);
     }
   }
@@ -374,70 +384,206 @@ class Player {
     this.attackTimer = 10;
     const proj = {
       x: this.x + this.w / 2, y: this.y + this.h * 0.35,
-      vx: this.facing * f.speed, life: 120, color: f.color, damage: f.damage, owner: this
+      vx: this.facing * f.speed, life: 120, color: this.palette.accent,
+      damage: Math.round(f.damage * this.powerMul), owner: this
     };
     Game.projectiles.push(proj);
   }
 
   // ---------- Drawing ----------
 
-  draw(ctx) {
+  /** Draw a simple sword with a glowing edge. */
+  drawSword(ctx, handX, handY, len, angle) {
     ctx.save();
-    const flash = this.flash > 0;
-    const bodyColor = flash ? "#ffffff" : this.color;
-    const hurt = this.hurtbox();
+    ctx.translate(handX, handY);
+    ctx.rotate(angle);
+    // Blade
+    const g = ctx.createLinearGradient(0, 0, len, 0);
+    g.addColorStop(0, "#f2f6fb");
+    g.addColorStop(1, this.palette.trail);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, -2.5, len, 5);
+    // Guard
+    ctx.fillStyle = "#c9a14a";
+    ctx.fillRect(-3, -6, 4, 12);
+    // Glow
+    ctx.shadowColor = this.palette.trail;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = this.palette.trail;
+    ctx.fillRect(0, -1, len, 2);
+    ctx.restore();
+  }
 
-    // Shadow
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.beginPath();
-    ctx.ellipse(this.x + this.w / 2, GROUND_Y + 2, 26, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Invulnerability aura
-    if (this.invulnFrames > 0) {
-      ctx.globalAlpha = 0.35;
-      ctx.fillStyle = "#9bd3ff";
-      ctx.fillRect(hurt.x - 4, hurt.y - 4, hurt.w + 8, hurt.h + 8);
-      ctx.globalAlpha = 1;
-    }
-
-    // Body
-    ctx.fillStyle = bodyColor;
-    ctx.fillRect(hurt.x, hurt.y, hurt.w, hurt.h);
+  /** Draw the character's hair cap, head and face. */
+  drawHead(ctx, cx, cy) {
+    const p = this.palette;
     // Head
-    ctx.fillStyle = "#f4d6b5";
+    ctx.fillStyle = p.skin;
     ctx.beginPath();
-    ctx.arc(hurt.x + hurt.w / 2, hurt.y - 12, 14, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
     ctx.fill();
-    // Haori pattern (checkered)
-    if (this.archetype === "slayer") {
-      ctx.fillStyle = "#1f5c3a";
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+    // Hair
+    ctx.fillStyle = p.hair;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 3, 15, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(cx - 15, cy - 3, 4, 10);
+    // Eyes (accent colour for demons / special characters)
+    ctx.fillStyle = this.archetype === "demon" ? p.accent : "#1b1b1b";
+    ctx.fillRect(cx - 6 + this.facing * 2, cy - 1, 3, 3);
+    ctx.fillRect(cx + 3 + this.facing * 2, cy - 1, 3, 3);
+  }
+
+  /** Draw haori/outfit pattern based on character. */
+  drawOutfit(ctx, hurt) {
+    const p = this.palette;
+    const id = this.character.id;
+    if (id === "tanjiro") {
+      // Checkered haori
+      ctx.fillStyle = p.haori;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
         if ((i + j) % 2 === 0) ctx.fillRect(hurt.x + 4 + i * 9, hurt.y + 18 + j * 12, 8, 10);
       }
-    } else {
-      // Demon: dark markings
-      ctx.strokeStyle = "#ff4d6d";
+    } else if (id === "zenitsu") {
+      // Yellow with lightning zigzags
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(hurt.x + 8, hurt.y + 20);
+      ctx.lineTo(hurt.x + 18, hurt.y + 34);
+      ctx.lineTo(hurt.x + 12, hurt.y + 46);
+      ctx.lineTo(hurt.x + 26, hurt.y + 62);
+      ctx.stroke();
+    } else if (id === "inosuke") {
+      // Boar mask: tusks and stripes
+      ctx.fillStyle = "#c9b28a";
+      ctx.fillRect(hurt.x + 8, hurt.y + 8, 3, 8);
+      ctx.fillRect(hurt.x + hurt.w - 11, hurt.y + 8, 3, 8);
+      ctx.fillStyle = p.haori;
+      ctx.fillRect(hurt.x + 4, hurt.y + 24, hurt.w - 8, 4);
+    } else if (id === "shinobu") {
+      // Butterfly-wing haori
+      ctx.fillStyle = p.accent;
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(hurt.x, hurt.y + 20);
+      ctx.lineTo(hurt.x - 10, hurt.y + 40);
+      ctx.lineTo(hurt.x + 4, hurt.y + 60);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (id === "rengoku") {
+      // Flame pattern
+      ctx.fillStyle = p.accent;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(hurt.x + 8 + i * 12, hurt.y + hurt.h);
+        ctx.lineTo(hurt.x + 12 + i * 12, hurt.y + 40);
+        ctx.lineTo(hurt.x + 16 + i * 12, hurt.y + hurt.h);
+        ctx.fill();
+      }
+    } else if (id === "giyu") {
+      // Dark haori with water wave hem
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x <= hurt.w; x += 6) {
+        const y = hurt.y + hurt.h - 8 + Math.sin(x / 3) * 2;
+        if (x === 0) ctx.moveTo(hurt.x + x, y); else ctx.lineTo(hurt.x + x, y);
+      }
+      ctx.stroke();
+    } else if (id === "nezuko") {
+      // Bamboo muzzle
+      ctx.fillStyle = "#3e6b2e";
+      ctx.fillRect(hurt.x + 10, hurt.y + 2, hurt.w - 20, 6);
+    } else if (this.archetype === "demon") {
+      // Demon markings
+      ctx.strokeStyle = p.accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(hurt.x + 6, hurt.y + 10);
       ctx.lineTo(hurt.x + hurt.w - 6, hurt.y + 30);
       ctx.stroke();
+      if (id === "kokushibo") {
+        // Extra eyes on the body
+        ctx.fillStyle = p.accent;
+        ctx.fillRect(hurt.x + 10, hurt.y + 40, 3, 3);
+        ctx.fillRect(hurt.x + hurt.w - 13, hurt.y + 40, 3, 3);
+      }
+    }
+  }
+
+  draw(ctx) {
+    ctx.save();
+    const flash = this.flash > 0;
+    const p = this.palette;
+    const bodyColor = flash ? "#ffffff" : p.body;
+    const hurt = this.hurtbox();
+
+    // Shadow
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.beginPath();
+    ctx.ellipse(this.x + this.w / 2, GROUND_Y + 2, 26, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Faint aura behind the body, colour from the character palette
+    ctx.globalAlpha = 0.18;
+    const aura = ctx.createRadialGradient(hurt.x + hurt.w / 2, hurt.y + hurt.h / 2, 10,
+                                          hurt.x + hurt.w / 2, hurt.y + hurt.h / 2, 60);
+    aura.addColorStop(0, p.accent);
+    aura.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = aura;
+    ctx.fillRect(hurt.x - 40, hurt.y - 30, hurt.w + 80, hurt.h + 60);
+    ctx.globalAlpha = 1;
+
+    // Invulnerability aura
+    if (this.invulnFrames > 0) {
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = p.trail;
+      ctx.fillRect(hurt.x - 4, hurt.y - 4, hurt.w + 8, hurt.h + 8);
+      ctx.globalAlpha = 1;
     }
 
-    // Sword
-    ctx.strokeStyle = "#dfe7f0";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
+    // Trail of the sword during attacks
+    if (this.attackTimer > 0 && this.swingTrail.length > 1) {
+      ctx.lineWidth = 4;
+      for (let i = 1; i < this.swingTrail.length; i++) {
+        const a = i / this.swingTrail.length;
+        ctx.strokeStyle = p.trail;
+        ctx.globalAlpha = a * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(this.swingTrail[i - 1].x, this.swingTrail[i - 1].y);
+        ctx.lineTo(this.swingTrail[i].x, this.swingTrail[i].y);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Body with a vertical gradient for depth
+    const bodyGrad = ctx.createLinearGradient(0, hurt.y, 0, hurt.y + hurt.h);
+    bodyGrad.addColorStop(0, bodyColor);
+    bodyGrad.addColorStop(1, flash ? "#dddddd" : p.haori);
+    ctx.fillStyle = bodyGrad;
+    ctx.fillRect(hurt.x, hurt.y, hurt.w, hurt.h);
+    this.drawOutfit(ctx, hurt);
+
+    // Outline
+    ctx.strokeStyle = "rgba(0,0,0,0.5)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(hurt.x, hurt.y, hurt.w, hurt.h);
+
+    // Head
+    this.drawHead(ctx, hurt.x + hurt.w / 2, hurt.y - 12);
+
+    // Sword (angle changes with attack state)
     const handX = hurt.x + hurt.w / 2 + this.facing * 6;
     const handY = hurt.y + 30;
-    ctx.moveTo(handX, handY);
-    ctx.lineTo(handX + this.facing * 42, handY - 10);
-    ctx.stroke();
+    let angle = this.facing > 0 ? -0.2 : Math.PI + 0.2;
+    if (this.attackTimer > 0) angle = this.facing > 0 ? -0.9 + this.attackTimer * 0.04 : Math.PI + 0.9 - this.attackTimer * 0.04;
+    this.drawSword(ctx, handX, handY, this.attackType === "heavy" ? 62 : 46, angle);
 
     // Block shield
     if (this.blockHeld) {
-      ctx.strokeStyle = "rgba(155,211,255,0.8)";
+      ctx.strokeStyle = "rgba(155,211,255,0.85)";
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(hurt.x + hurt.w / 2 + this.facing * 16, hurt.y + hurt.h / 2, 36, -Math.PI / 2, Math.PI / 2, this.facing < 0);
@@ -447,18 +593,21 @@ class Player {
     // Charging aura
     if (this.meter.charging) {
       ctx.globalAlpha = 0.45;
-      ctx.fillStyle = "#6ec8ff";
+      ctx.fillStyle = p.accent;
       ctx.beginPath();
       ctx.arc(hurt.x + hurt.w / 2, hurt.y + hurt.h / 2, 60 + Math.sin(Date.now() / 80) * 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
 
-    // Name
+    // Name and style label
     ctx.fillStyle = "#eef3ef";
     ctx.font = "12px Segoe UI, Arial";
     ctx.textAlign = "center";
-    ctx.fillText(this.name, hurt.x + hurt.w / 2, hurt.y - 28);
+    ctx.fillText(this.name, hurt.x + hurt.w / 2, hurt.y - 30);
+    ctx.fillStyle = p.accent;
+    ctx.font = "10px Segoe UI, Arial";
+    ctx.fillText(this.character.style, hurt.x + hurt.w / 2, hurt.y - 18);
     ctx.restore();
   }
 }

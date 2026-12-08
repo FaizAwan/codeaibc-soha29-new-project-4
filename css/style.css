@@ -27,11 +27,11 @@ body {
   letter-spacing: 4px;
   color: #6fd39a;
   text-shadow: 0 0 12px rgba(111, 211, 154, 0.6);
-  margin-top: 20px;
+  margin-top: 12px;
 }
-.subtitle { color: #9bb3a4; margin: 8px 0 24px; }
+.subtitle { color: #9bb3a4; margin: 8px 0 18px; }
 
-.menu-buttons { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.menu-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
 
 button {
   background: #1f3a2a;
@@ -41,8 +41,8 @@ button {
   border-radius: 8px;
   font-size: 1rem;
   cursor: pointer;
-  min-width: 240px;
-  transition: background 0.15s, transform 0.1s;
+  min-width: 200px;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
 }
 button:hover { background: #2b5a3e; transform: translateY(-1px); }
 button:focus-visible { outline: 2px solid #6fd39a; outline-offset: 2px; }
@@ -55,8 +55,53 @@ select {
   border-radius: 6px;
 }
 
+/* ---------- Character roster ---------- */
+.roster-block {
+  background: rgba(10, 18, 14, 0.7);
+  border: 1px solid #2b5a3e;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.roster-title { color: #6fd39a; letter-spacing: 2px; font-size: 1rem; margin-bottom: 10px; }
+.roster-row { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+.roster-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.roster-label { font-size: 0.85rem; color: #9bb3a4; }
+.roster-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+
+.char-card {
+  width: 74px;
+  height: 84px;
+  background: #0f1a14;
+  border: 2px solid #2b5a3e;
+  border-radius: 10px;
+  cursor: pointer;
+  min-width: 0;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: #cfe0d5;
+}
+.char-card canvas { width: 46px; height: 52px; }
+.char-card.selected { border-color: #ffe066; box-shadow: 0 0 12px rgba(255, 224, 102, 0.5); }
+.char-card:hover { transform: translateY(-2px); }
+.char-card.demon-card { border-color: #5a1f30; }
+.char-card.demon-card.selected { border-color: #ff4d6d; box-shadow: 0 0 12px rgba(255, 77, 109, 0.5); }
+
+.char-preview {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: #a8bfb1;
+  min-height: 42px;
+  line-height: 1.5;
+}
+.char-preview b { color: #ffe066; }
+
 .ai-select {
-  margin: 22px 0;
+  margin: 0 0 14px;
   display: flex;
   gap: 24px;
   justify-content: center;
@@ -65,8 +110,8 @@ select {
 .ai-select label { font-size: 0.95rem; }
 
 .help {
-  margin-top: 18px;
-  font-size: 0.85rem;
+  margin-top: 10px;
+  font-size: 0.82rem;
   color: #a8bfb1;
   line-height: 1.6;
 }

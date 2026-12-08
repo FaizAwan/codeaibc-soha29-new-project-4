@@ -1,8 +1,8 @@
 /**
  * game.js
- * Game state and the main loop logic: creates players, applies the mode
- * rules (versus / vs AI / training), handles round timer, KO and results,
- * and renders the arena background.
+ * Game state and the main loop logic: creates players from the chosen
+ * characters, applies the mode rules (versus / vs AI / training), handles
+ * round timer, KO and results, and renders the Infinite Castle stage.
  */
 const Game = (() => {
   let canvas, ctx;
@@ -34,7 +34,7 @@ const Game = (() => {
 
   /**
    * Start a match.
-   * @param {object} cfg  { mode, aiStyle, aiArchetype }
+   * @param {object} cfg  { mode, aiStyle, p1Character, p2Character }
    */
   function start(cfg) {
     mode = cfg.mode;
@@ -43,17 +43,15 @@ const Game = (() => {
     projectiles = [];
     HitboxManager.clear();
 
-    const p1 = new Player({ id: 1, name: "Tanjiro", x: 160, color: "#2b8a57", archetype: "slayer", keys: P1_KEYS });
+    const p1 = new Player({ id: 1, character: cfg.p1Character || "tanjiro", x: 160, keys: P1_KEYS });
     let p2;
     if (mode === "ai") {
       ai = new AIController(cfg.aiStyle || "aggressive");
-      p2 = new Player({ id: 2, name: cfg.aiArchetype === "demon" ? "Demon" : "Rival Slayer",
-                        x: 720, color: cfg.aiArchetype === "demon" ? "#3a0d1c" : "#6a3b8c",
-                        archetype: cfg.aiArchetype === "demon" ? "demon" : "slayer",
+      p2 = new Player({ id: 2, character: cfg.p2Character || "rengoku", x: 720,
                         controlled: "ai", ai });
     } else {
       ai = null;
-      p2 = new Player({ id: 2, name: "Rival", x: 720, color: "#8c3b3b", archetype: "slayer", keys: P2_KEYS });
+      p2 = new Player({ id: 2, character: cfg.p2Character || "giyu", x: 720, keys: P2_KEYS });
     }
     players = [p1, p2];
 
@@ -144,44 +142,23 @@ const Game = (() => {
     document.getElementById("result-overlay").classList.remove("hidden");
   }
 
-  /** Draw the arena background, floor and sun/moon motif. */
-  function drawBackground(W, H) {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#1a2d24");
-    g.addColorStop(1, "#0a1210");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-
-    // Ukiyo-e style wave bands at the bottom
-    ctx.strokeStyle = "rgba(110,200,255,0.12)";
-    ctx.lineWidth = 2;
-    for (let row = 0; row < 4; row++) {
-      ctx.beginPath();
-      for (let x = 0; x <= W; x += 20) {
-        const y = GROUND_Y + 20 + row * 14 + Math.sin((x + row * 30) / 40) * 4;
-        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-
-    // Floor
-    ctx.fillStyle = "#1f3a2a";
-    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
-    ctx.fillStyle = "#2b5a3e";
-    ctx.fillRect(0, GROUND_Y, W, 3);
-  }
-
   function draw() {
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
-    drawBackground(W, H);
+    // Infinite Castle stage (sky, castle hall, lanterns, floor, mist)
+    const cam = players.length ? (players[0].x + players[1].x) / 2 - W / 2 : 0;
+    Stage.draw(ctx, W, H, GROUND_Y, cam);
     players.forEach(p => p.draw(ctx));
-    // Blood Art projectiles
+    // Blood Art projectiles with a glow
     for (const pr of projectiles) {
+      ctx.save();
+      ctx.shadowColor = pr.color;
+      ctx.shadowBlur = 14;
       ctx.fillStyle = pr.color;
       ctx.beginPath();
       ctx.arc(pr.x, pr.y, 8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
     HitboxManager.draw(ctx, showHitboxes);
     HUD.draw(ctx, players, timeLeft, mode);
@@ -209,6 +186,6 @@ const Game = (() => {
     requestAnimationFrame(loop);
   }
 
-  return { init, start, stop, setPaused, reset, toggleHitboxes, get paused() { return paused; } ,
+  return { init, start, stop, setPaused, reset, toggleHitboxes, get paused() { return paused; },
            get projectiles() { return projectiles; }, set projectiles(v) { projectiles = v; } };
 })();

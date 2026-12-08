@@ -1,7 +1,7 @@
 /**
  * hud.js
- * Heads-up display: health bars, Breathing / Sunlight gauge, stamina,
- * combo counter, round timer (99 s), and Awakening / Ultimate indicator.
+ * Heads-up display: health bars with portrait tint, Breathing / Blood gauge,
+ * stamina, combo counter, round timer (99 s), and Awakening / Ultimate indicator.
  */
 const HUD = (() => {
   const ROUND_SECONDS = 99;
@@ -12,31 +12,46 @@ const HUD = (() => {
     drawPlayerPanel(ctx, p1, 20, 20, false);
     drawPlayerPanel(ctx, p2, W - 20 - 300, 20, true);
 
-    // Round timer
+    // Round timer in a small plaque
     const seconds = Math.max(0, Math.ceil(timeLeftFrames / 60));
     ctx.save();
-    ctx.fillStyle = seconds <= 10 ? "#ff6b6b" : "#eef3ef";
+    ctx.fillStyle = "rgba(10,4,12,0.7)";
+    ctx.fillRect(W / 2 - 46, 14, 92, 54);
+    ctx.strokeStyle = "#ff4d6d55";
+    ctx.strokeRect(W / 2 - 46, 14, 92, 54);
+    ctx.fillStyle = seconds <= 10 && mode !== "training" ? "#ff6b6b" : "#eef3ef";
     ctx.font = "bold 36px Segoe UI, Arial";
     ctx.textAlign = "center";
     ctx.fillText(mode === "training" ? "∞" : String(seconds).padStart(2, "0"), W / 2, 56);
     ctx.restore();
 
     // Combo counters
-    drawCombo(ctx, p1, 20, 110, "left");
-    drawCombo(ctx, p2, W - 20, 110, "right");
+    drawCombo(ctx, p1, 20, 120, "left");
+    drawCombo(ctx, p2, W - 20, 120, "right");
   }
 
   function drawPlayerPanel(ctx, p, x, y, mirrored) {
     const w = 300;
     ctx.save();
-    // Health bar
+    // Character name + style
+    ctx.textAlign = mirrored ? "right" : "left";
+    ctx.fillStyle = "#eef3ef";
+    ctx.font = "bold 14px Segoe UI, Arial";
+    ctx.fillText(p.name, mirrored ? x + w : x, y - 6);
+    ctx.fillStyle = p.palette.accent;
+    ctx.font = "11px Segoe UI, Arial";
+    ctx.fillText(p.character.style, mirrored ? x + w : x + 0, y - 6 + 0);
+
+    // Health bar with gradient
     ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.fillRect(x, y, w, 22);
     const hpRatio = p.hp / p.maxHp;
-    ctx.fillStyle = hpRatio > 0.3 ? "#6fd39a" : "#ff6b6b";
+    const hpGrad = ctx.createLinearGradient(x, y, x + w, y);
+    hpGrad.addColorStop(0, hpRatio > 0.3 ? "#6fd39a" : "#ff6b6b");
+    hpGrad.addColorStop(1, hpRatio > 0.3 ? "#2b8a57" : "#b3263e");
+    ctx.fillStyle = hpGrad;
     const hpW = w * hpRatio;
     ctx.fillRect(mirrored ? x + (w - hpW) : x, y, hpW, 22);
-    // Ghost (damage) bar: shows recent drop
     ctx.strokeStyle = "#ffffff55";
     ctx.strokeRect(x, y, w, 22);
 
@@ -47,7 +62,7 @@ const HUD = (() => {
     const stW = w * (p.stamina / p.maxStamina);
     ctx.fillRect(mirrored ? x + (w - stW) : x, y + 28, stW, 8);
 
-    // Breathing / Sunlight gauge
+    // Breathing / Blood gauge
     const meterY = y + 42;
     ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.fillRect(x, meterY, w, 12);
@@ -62,16 +77,10 @@ const HUD = (() => {
 
     // Awakening / Ultimate indicator
     const ready = p.meter.value >= 60;
-    const ulX = mirrored ? x + w : x;
-    ctx.textAlign = mirrored ? "right" : "left";
     ctx.fillStyle = ready ? "#ffe066" : "#7d8f84";
     ctx.font = "bold 12px Segoe UI, Arial";
-    ctx.fillText(ready ? (isDemon ? "BLOOD ARTS READY" : "AWAKENING READY") : "AWAKENING", ulX, meterY + 42);
-
-    // Name
-    ctx.fillStyle = "#eef3ef";
-    ctx.font = "bold 14px Segoe UI, Arial";
-    ctx.fillText(p.name, ulX, y - 6);
+    ctx.fillText(ready ? (isDemon ? "BLOOD ARTS READY" : "AWAKENING READY") : "AWAKENING",
+                 mirrored ? x + w : x, meterY + 42);
     ctx.restore();
   }
 

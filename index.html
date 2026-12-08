@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Breath of the Blade - Arena Prototype</title>
+  <title>Breath of the Blade - Infinite Castle</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -11,12 +11,29 @@
     <!-- Menu screen -->
     <section id="menu" class="screen active">
       <h1 class="title">BREATH OF THE BLADE</h1>
-      <p class="subtitle">A 2D arena prototype inspired by Demon Slayer</p>
+      <p class="subtitle">Fight across the Infinite Castle</p>
+
       <div class="menu-buttons">
         <button data-mode="versus">Local 1v1 Versus</button>
         <button data-mode="ai">Player vs AI</button>
         <button data-mode="training">Training Mode</button>
       </div>
+
+      <div class="roster-block">
+        <h3 class="roster-title">Choose your fighter</h3>
+        <div class="roster-row">
+          <div class="roster-col">
+            <span class="roster-label" id="p1-label">Player 1</span>
+            <div id="p1-roster" class="roster-grid"></div>
+          </div>
+          <div class="roster-col" id="p2-col">
+            <span class="roster-label" id="p2-label">Opponent</span>
+            <div id="p2-roster" class="roster-grid"></div>
+          </div>
+        </div>
+        <div id="p1-preview" class="char-preview"></div>
+      </div>
+
       <div class="ai-select">
         <label>AI Behaviour:
           <select id="ai-style">
@@ -25,15 +42,10 @@
             <option value="counter">Counter-attacking</option>
           </select>
         </label>
-        <label>AI Archetype:
-          <select id="ai-archetype">
-            <option value="slayer">Demon Slayer (Breathing)</option>
-            <option value="demon">Demon (Blood Arts)</option>
-          </select>
-        </label>
       </div>
+
       <div class="help">
-        <p><b>P1:</b> A/D move, W jump, S crouch/guard, J light, K heavy, L dash, Space Breathe (hold to charge), Q Breathing Form, E Blood/Ultimate, Shift Block</p>
+        <p><b>P1:</b> A/D move, W jump, S crouch/guard, J light, K heavy, L dash, Space Breathe (hold to charge), Q Breathing Form, E Ultimate, Shift Block</p>
         <p><b>P2:</b> Arrows move, Up jump, Down guard, Numpad 1 light, 2 heavy, 3 dash, 0 breathe charge, 4 form, 5 ultimate, Right Shift block</p>
         <p>Block just before a hit lands to PERFECT PARRY and stagger the attacker.</p>
       </div>
@@ -68,11 +80,13 @@
     </div>
   </div>
 
+  <script src="js/characters.js"></script>
   <script src="js/input.js"></script>
   <script src="js/hitbox.js"></script>
   <script src="js/breathing.js"></script>
   <script src="js/player.js"></script>
   <script src="js/ai.js"></script>
+  <script src="js/stage.js"></script>
   <script src="js/hud.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
