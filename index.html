@@ -1,94 +1,76 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Breath of the Blade - Infinite Castle</title>
-  <link rel="stylesheet" href="css/style.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velvet &amp; Volt</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <!-- Lucide icons -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.259.0/dist/lucide.min.js" defer></script>
+    <script src="./js/app.js" defer></script>
 </head>
 <body>
-  <div id="app">
-    <!-- Menu screen -->
-    <section id="menu" class="screen active">
-      <h1 class="title">BREATH OF THE BLADE</h1>
-      <p class="subtitle">Fight across the Infinite Castle</p>
-
-      <div class="menu-buttons">
-        <button data-mode="versus">Local 1v1 Versus</button>
-        <button data-mode="ai">Player vs AI</button>
-        <button data-mode="training">Training Mode</button>
-      </div>
-
-      <div class="roster-block">
-        <h3 class="roster-title">Choose your fighter</h3>
-        <div class="roster-row">
-          <div class="roster-col">
-            <span class="roster-label" id="p1-label">Player 1</span>
-            <div id="p1-roster" class="roster-grid"></div>
-          </div>
-          <div class="roster-col" id="p2-col">
-            <span class="roster-label" id="p2-label">Opponent</span>
-            <div id="p2-roster" class="roster-grid"></div>
-          </div>
+    <!-- Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            <span class="brand">Velvet &amp; Volt</span>
+            <span class="dot"></span>
         </div>
-        <div id="p1-preview" class="char-preview"></div>
-      </div>
+        <input type="search" id="searchInput" placeholder="Search products…" aria-label="Search products">
+        <nav class="category-pills" aria-label="Product categories">
+            <button class="pill active" data-category="All">All</button>
+            <button class="pill" data-category="Audio">Audio</button>
+            <button class="pill" data-category="Bags &amp; Cases">Bags &amp; Cases</button>
+            <button class="pill" data-category="Desk Aesthetic">Desk Aesthetic</button>
+        </nav>
+        <button id="cartBtn" class="cart-btn" aria-label="Open cart">
+            <i data-lucide="shopping-cart"></i>
+            <span class="badge" id="cartCount">0</span>
+        </button>
+    </header>
 
-      <div class="ai-select">
-        <label>AI Behaviour:
-          <select id="ai-style">
-            <option value="aggressive">Aggressive</option>
-            <option value="defensive">Defensive</option>
-            <option value="counter">Counter-attacking</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="help">
-        <p><b>P1:</b> A/D move, W jump, S crouch/guard, J light, K heavy, L dash, Space Breathe (hold to charge), Q Breathing Form, E Ultimate, Shift Block</p>
-        <p><b>P2:</b> Arrows move, Up jump, Down guard, Numpad 1 light, 2 heavy, 3 dash, 0 breathe charge, 4 form, 5 ultimate, Right Shift block</p>
-        <p>Block just before a hit lands to PERFECT PARRY and stagger the attacker.</p>
-      </div>
+    <!-- Hero -->
+    <section class="hero">
+        <h1>Curated Aesthetic Essentials</h1>
+        <p>Elevate your workspace &amp; style – free shipping on all orders.</p>
+        <button id="shopBtn" class="cta-btn">Shop Collection</button>
     </section>
 
-    <!-- Game screen -->
-    <section id="game" class="screen">
-      <canvas id="arena" width="960" height="540"></canvas>
-      <div class="controls-bar">
-        <button id="btn-pause">Pause (Esc)</button>
-        <button id="btn-menu">Menu</button>
-        <span id="mode-label"></span>
-      </div>
-    </section>
+    <!-- Product Grid -->
+    <main class="product-section">
+        <div id="productGrid" class="grid"></div>
+    </main>
 
-    <!-- Pause overlay -->
-    <div id="pause-overlay" class="overlay hidden">
-      <div class="panel">
-        <h2>Paused</h2>
-        <button id="btn-resume">Resume</button>
-        <button id="btn-quit">Quit to Menu</button>
-      </div>
+    <!-- Cart Drawer -->
+    <aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
+        <header>
+            <h2>Your Cart</h2>
+            <button id="closeCart" class="close-btn" aria-label="Close cart">
+                <i data-lucide="x"></i>
+            </button>
+        </header>
+        <ul id="cartItems" class="cart-items"></ul>
+        <footer class="cart-footer">
+            <div class="subtotal">
+                <span>Subtotal</span>
+                <span id="subtotalAmount">$0.00</span>
+            </div>
+            <div class="shipping">
+                <span>Shipping</span>
+                <span>Free</span>
+            </div>
+            <button id="checkoutBtn" class="checkout-btn">Checkout</button>
+        </footer>
+    </aside>
+
+    <!-- Checkout Confirmation Modal -->
+    <div id="checkoutModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-content">
+            <h2>Thank you!</h2>
+            <p>Your order has been placed.</p>
+            <button id="closeModal" class="close-modal-btn">Close</button>
+        </div>
     </div>
 
-    <!-- Result overlay -->
-    <div id="result-overlay" class="overlay hidden">
-      <div class="panel">
-        <h2 id="result-text">KO</h2>
-        <button id="btn-rematch">Rematch</button>
-        <button id="btn-quit-result">Menu</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="js/characters.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/hitbox.js"></script>
-  <script src="js/breathing.js"></script>
-  <script src="js/player.js"></script>
-  <script src="js/ai.js"></script>
-  <script src="js/stage.js"></script>
-  <script src="js/hud.js"></script>
-  <script src="js/game.js"></script>
-  <script src="js/main.js"></script>
 </body>
 </html>
